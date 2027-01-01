@@ -1,0 +1,2 @@
+# Le serveur tourne sous Linux : fins de ligne LF obligatoires (install.sh plante avec CRLF)
+server/** text eol=lf

@@ -1,0 +1,8 @@
+target/
+app/src-tauri/gen/
+donnees/
+.env
+*.db
+*.db-*
+*.dmg
+*.exe

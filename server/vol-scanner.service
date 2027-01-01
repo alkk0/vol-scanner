@@ -1,0 +1,15 @@
+[Unit]
+Description=Vol Scanner (veille des prix de vols)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=volscanner
+WorkingDirectory=/opt/vol-scanner
+EnvironmentFile=/opt/vol-scanner/.env
+ExecStart=/opt/vol-scanner/vol-scanner
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

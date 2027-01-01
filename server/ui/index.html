@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vol Scanner</title>
+<link rel="icon" href="icone.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-cloche" viewBox="0 0 24 24"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 21h4"/></symbol>
+    <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></symbol>
+    <symbol id="i-connexion" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+    <symbol id="i-bas" viewBox="0 0 24 24"><path d="M6 9.5l6 6 6-6"/></symbol>
+    <symbol id="i-lien" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10"/></symbol>
+    <symbol id="i-avion" viewBox="0 0 24 24"><path d="M12 3c.9 0 1.5.8 1.5 1.8V10l7 4v2l-7-2v4l2 1.5V21L12 20l-3.5 1v-1.5l2-1.5v-4l-7 2v-2l7-4V4.800C10.500 3.800 11.100 3 12 3z"/></symbol>
+  </defs>
+</svg>
+
+<aside>
+  <div class="marque"><img src="icone.svg" alt="" width="24" height="24">Vol Scanner</div>
+  <nav>
+    <button data-vue="chercher" class="actif"><svg><use href="#i-loupe"/></svg>Rechercher</button>
+    <button data-vue="veilles"><svg><use href="#i-cloche"/></svg>Veilles</button>
+    <button data-vue="reglages"><svg><use href="#i-reglages"/></svg>Réglages</button>
+    <button data-vue="connexion"><svg><use href="#i-connexion"/></svg>Connexion</button>
+  </nav>
+  <div id="etat-agent" class="etat">…</div>
+</aside>
+
+<main>
+  <!-- RECHERCHER -->
+  <section id="vue-chercher" class="vue visible">
+    <form id="formulaire" class="carte formulaire" autocomplete="off">
+      <div class="ligne-principale">
+        <label class="champ f-depart">Départ
+          <input id="f-origines" value="MRS" placeholder="MRS" title="Code d'aéroport. Plusieurs possibles : MRS, NCE, MPL">
+        </label>
+        <div class="champ f-dest">
+          <span>Destinations</span>
+          <div class="tags" id="dest-tags"><input id="f-dest" placeholder="Partout, ou un pays, une ville, une île"></div>
+          <div id="suggestions" class="suggestions" hidden></div>
+        </div>
+        <button type="submit" class="principal" id="btn-chercher"><svg><use href="#i-loupe"/></svg>Chercher</button>
+      </div>
+      <div class="rapides" id="rapides" role="group" aria-label="Destinations fréquentes"></div>
+
+      <div class="ligne-dates">
+        <div class="segments" id="mode-dates" role="group" aria-label="Dates">
+          <button type="button" data-mode="fixes" class="actif">Dates précises</button>
+          <button type="button" data-mode="fenetre">Dates souples</button>
+        </div>
+        <div id="dates-fixes" class="dates">
+          <label>Aller <input type="date" id="f-aller"></label>
+          <label>Retour <input type="date" id="f-retour"></label>
+          <select id="f-flex" aria-label="Flexibilité">
+            <option value="0">Dates exactes</option><option value="1" selected>± 1 jour</option>
+            <option value="2">± 2 jours</option><option value="3">± 3 jours</option>
+          </select>
+        </div>
+        <div id="dates-fenetre" class="dates" hidden>
+          <label>Départ entre le <input type="date" id="f-dep-du"></label>
+          <label>et le <input type="date" id="f-dep-au"></label>
+          <label>pour <input type="number" id="f-nuits-min" min="1" max="30" value="6"></label>
+          <label>à <input type="number" id="f-nuits-max" min="1" max="30" value="9"> nuits</label>
+        </div>
+      </div>
+
+      <div class="ligne-options">
+        <div class="segments" id="f-escales" role="group" aria-label="Escales">
+          <button type="button" data-val="0">Direct</button><button type="button" data-val="1">1 escale max</button><button type="button" data-val="2" class="actif">Toutes les escales</button>
+        </div>
+        <select id="f-voyageurs" aria-label="Voyageurs"><option value="1">1 voyageur</option><option value="2">2 voyageurs</option><option value="3">3 voyageurs</option><option value="4">4 voyageurs</option><option value="5">5 voyageurs</option><option value="6">6 voyageurs</option></select>
+        <label class="case"><input type="checkbox" id="f-sans-ryanair"> Sans Ryanair</label>
+        <button type="button" class="discret plus" id="btn-options" aria-expanded="false">Plus d'options <svg><use href="#i-bas"/></svg></button>
+      </div>
+
+      <div id="options" class="options" hidden>
+        <fieldset><legend>Climat sur place</legend>
+          <div class="puces" id="f-climats">
+            <button type="button" class="puce" data-climat="chaud" title="22 °C ou plus l'après-midi">Chaud</button>
+            <button type="button" class="puce" data-climat="doux" title="16 à 22 °C">Doux</button>
+            <button type="button" class="puce" data-climat="frais" title="8 à 16 °C">Frais</button>
+            <button type="button" class="puce" data-climat="froid" title="Moins de 8 °C">Froid</button>
+          </div>
+        </fieldset>
+        <fieldset><legend>Bagages</legend>
+          <label class="case"><input type="checkbox" id="f-cabine"> Valise cabine (10 kg)</label>
+          <label class="case"><input type="checkbox" id="f-soute"> Soute (20 kg)</label>
+        </fieldset>
+        <fieldset><legend>Budget et logement</legend>
+          <label class="case">Vol max <input type="number" id="f-budget-vol" min="0" placeholder="€"></label>
+          <label class="case">Voyage max <input type="number" id="f-budget-total" min="0" placeholder="€"></label>
+          <select id="f-heberg" aria-label="Logement"><option value="hotel">Hôtel</option><option value="airbnb">Airbnb</option><option value="auberge">Auberge</option></select>
+        </fieldset>
+        <fieldset><legend>Pays à exclure</legend>
+          <div class="tags" id="excl-tags"><input id="f-excl" list="liste-pays" placeholder="Ajouter un pays" aria-label="Pays à exclure"></div>
+          <datalist id="liste-pays"></datalist>
+          <div class="rapides" id="excl-rapides" role="group" aria-label="Pays souvent exclus"></div>
+        </fieldset>
+        <fieldset><legend>Où chercher</legend><div id="f-sources" class="cases"></div></fieldset>
+        <fieldset><legend>Veille</legend>
+          <label class="case"><input type="checkbox" id="f-veille"> Surveiller cette recherche 24 h/24 et m'alerter sur Discord</label>
+        </fieldset>
+      </div>
+      <p id="erreur-formulaire" class="erreur" hidden></p>
+    </form>
+
+    <div id="resultats">
+      <div class="vide"><svg><use href="#i-avion"/></svg>
+        <p><b>Choisis tes dates et lance une recherche.</b><br>Sans destination, toutes celles qui partent de chez toi sont comparées.</p></div>
+    </div>
+  </section>
+
+  <!-- VEILLES -->
+  <section id="vue-veilles" class="vue">
+    <header class="entete"><div><h1>Veilles</h1>
+      <p class="sous">Une veille est relancée par le serveur, même application fermée. Discord prévient quand un prix baisse ou qu'une destination apparaît.</p></div></header>
+    <div class="carte agent" id="agent"></div>
+    <div id="liste-recherches" class="liste"></div>
+  </section>
+
+  <!-- RÉGLAGES -->
+  <section id="vue-reglages" class="vue">
+    <header class="entete"><div><h1>Réglages</h1><p class="sous">Enregistrés sur le serveur. Les clés déjà saisies s'affichent masquées.</p></div></header>
+    <form id="form-reglages" class="reglages" autocomplete="off">
+      <div class="carte">
+        <h2>Où les prix sont cherchés</h2>
+        <div id="r-sources" class="r-sources"></div>
+        <p class="sous">Skyscanner et Kayak refusent les programmes. Chaque vol a un lien qui ouvre la même recherche chez eux.</p>
+      </div>
+      <div class="deux">
+        <div class="carte">
+          <h2>Google Flights</h2>
+          <p class="sous">Toutes les compagnies d'un coup. Crée un compte gratuit sur <a href="https://serpapi.com/users/sign_up" target="_blank" rel="noopener" data-ext>serpapi.com</a> et copie « Your Private API Key ». 250 recherches par mois, 1 ou 2 utilisées par recherche. Les veilles n'y touchent pas.</p>
+          <label class="champ">Clé SerpApi<input id="r-serpapi_cle" type="password" placeholder="non configurée"></label>
+          <p class="sous" id="r-quota"></p>
+        </div>
+        <div class="carte">
+          <h2>Aviasales</h2>
+          <p class="sous">Prix vus ces derniers jours, toutes compagnies. Crée un compte gratuit sur <a href="https://www.travelpayouts.com" target="_blank" rel="noopener" data-ext>travelpayouts.com</a>, rejoins le programme Aviasales et copie le jeton de l'API.</p>
+          <label class="champ">Jeton<input id="r-aviasales_jeton" type="password" placeholder="non configuré"></label>
+          <label class="champ court">Marché<input id="r-aviasales_marche" placeholder="fr"></label>
+        </div>
+        <div class="carte">
+          <h2>Alertes Discord</h2>
+          <label class="champ">Webhook du salon<input id="r-discord_webhook" type="password" placeholder="https://discord.com/api/webhooks/…"></label>
+          <label class="champ court">Baisse minimum (%)<input id="r-alerte_baisse_pct" type="number" min="1" max="50"></label>
+          <button type="button" class="secondaire" id="btn-test-discord">Enregistrer et tester</button>
+        </div>
+        <div class="carte">
+          <h2>IA</h2>
+          <p class="sous">Budget sur place, idées et conseil. Sans clé, le budget vient d'un barème par pays.</p>
+          <label class="champ">Clé Groq<input id="r-ia_cle" type="password" placeholder="non configurée"></label>
+          <details><summary>Avancé</summary>
+            <label class="champ">Fournisseur<input id="r-ia_url" placeholder="groq"></label>
+            <label class="champ">Modèles, du préféré au moins bon<input id="r-ia_modele"></label></details>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Prix des bagages</h2>
+        <p class="sous">Estimation par trajet et par personne, utilisée quand le billet ne les comprend pas.</p>
+        <div class="grille4">
+          <label class="champ">Cabine, low-cost (€)<input id="r-frais_cabine_lowcost" type="number" min="0"></label>
+          <label class="champ">Soute, low-cost (€)<input id="r-frais_soute_lowcost" type="number" min="0"></label>
+          <label class="champ">Cabine, classique (€)<input id="r-frais_cabine_classique" type="number" min="0"></label>
+          <label class="champ">Soute, classique (€)<input id="r-frais_soute_classique" type="number" min="0"></label>
+        </div>
+      </div>
+      <div class="boutons">
+        <button type="submit" class="principal">Enregistrer</button>
+        <span id="reglages-message" class="note"></span>
+      </div>
+    </form>
+  </section>
+
+  <!-- CONNEXION -->
+  <section id="vue-connexion" class="vue">
+    <header class="entete"><div><h1>Connexion au serveur</h1><p class="sous" id="connexion-aide"></p></div></header>
+    <form id="form-connexion" class="carte etroite" autocomplete="off">
+      <label class="champ" id="champ-serveur">Adresse du serveur<input id="c-serveur" placeholder="http://IP_DU_VPS:8004"></label>
+      <label class="champ">Jeton<input id="c-jeton" type="password" placeholder="affiché à la fin de install.sh"></label>
+      <div class="boutons">
+        <button type="submit" class="principal">Enregistrer et tester</button>
+        <span id="connexion-message" class="note"></span>
+      </div>
+    </form>
+  </section>
+</main>
+
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body>
+</html>
